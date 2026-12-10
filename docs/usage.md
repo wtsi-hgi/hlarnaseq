@@ -50,15 +50,17 @@ rna_id,bam,bai,unpaired_r1,unpaired_r2
 RNA_SAMPLE_1,/path/to/RNA_SAMPLE_1.bam,/path/to/RNA_SAMPLE_1.bam.bai,/path/to/RNA_SAMPLE_1.unpaired_1.fastq.gz,/path/to/RNA_SAMPLE_1.unpaired_2.fastq.gz
 ```
 
-| Column        | Description                                                                                           |
-| ------------- | ----------------------------------------------------------------------------------------------------- |
-| `rna_id`      | Unique RNA sample identifier without spaces.                                                          |
-| `bam`         | Coordinate-sorted RNA-seq BAM containing aligned reads; must end in `.bam`.                           |
-| `bai`         | Index for `bam`; must end in `.bai`.                                                                  |
-| `unpaired_r1` | Gzip-compressed read-1 FASTQ to combine with BAM-derived MHC reads; must end in `.fq.gz`/`.fastq.gz`. |
-| `unpaired_r2` | Gzip-compressed read-2 FASTQ to combine with BAM-derived MHC reads; must end in `.fq.gz`/`.fastq.gz`. |
+| Column        | Description                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rna_id`      | Unique RNA sample identifier without spaces.                                                                      |
+| `bam`         | Coordinate-sorted RNA-seq BAM containing aligned reads; must end in `.bam`.                                       |
+| `bai`         | Index for `bam`; must end in `.bai`.                                                                              |
+| `unpaired_r1` | Complete STAR unmapped read-1 FASTQ, including partially mapped pairs; must end in `.fq.gz`/`.fastq.gz`.          |
+| `unpaired_r2` | Matching complete STAR unmapped read-2 FASTQ, including partially mapped pairs; must end in `.fq.gz`/`.fastq.gz`. |
 
 All columns are mandatory and each `rna_id` may occur only once. Relative file paths are resolved from the samplesheet directory, launch directory, or pipeline project directory. The extraction is paired-end only.
+
+Supply the complete paired FASTQs produced by STAR `--outReadsUnmapped Fastx` for the same reads used to create the BAM. Despite the historical `unpaired_r1`/`unpaired_r2` column names, these files contain both mates, in matching order, of wholly unmapped and partially mapped pairs. Each pair must occur once within the supplied FASTQs. FASTQs containing only wholly unmapped pairs are insufficient: partially mapped pairs are recovered from these FASTQs during extraction.
 
 `--hla_region` is passed unchanged to samtools. The user must choose coordinates and chromosome notation that match every BAM header: the pipeline does not translate `6` to `chr6`, or vice versa.
 
@@ -76,7 +78,7 @@ A GTF with neither form of the contig (such as `-profile test`'s `placeholder.gt
 
 For BAMs aligned to an Ensembl-style (no-`chr`) reference, use `--hla_region 6:28500000-33400000` and a GTF with the same naming - for example GENCODE with the `chr` prefix stripped from column 1 and `chrM` renamed to `MT`.
 
-For each sample, the pipeline extracts complete pairs overlapping this region, excludes secondary and supplementary alignments, and combines the recovered mates with the supplied FASTQs. An [example RNA samplesheet](../assets/rna_samples.csv) is included.
+For each sample, the pipeline extracts primary alignments overlapping this region together with their mates, excluding secondary and supplementary alignments. It converts only pairs with both mates mapped to FASTQ and combines them with the supplied STAR unmapped FASTQs. Partially mapped pairs therefore appear once, from the supplied FASTQs, instead of being duplicated across both sources. Both-mapped discordant and duplicate-marked pairs remain eligible. The extracted BAM retains partially mapped pairs for HLA-region featureCounts. An [example RNA samplesheet](../assets/rna_samples.csv) is included.
 
 Each extracted read pair is checked with [validatefastq](https://github.com/biopet/validatefastq) before it is made available to downstream arcasHLA steps. A non-zero validator exit status or a reported `ERROR` stops the pipeline; the pipeline does not attempt to repair, reorder, or skip invalid pairs. Successful per-sample validation logs are written beneath `arcashla/validation/`.
 

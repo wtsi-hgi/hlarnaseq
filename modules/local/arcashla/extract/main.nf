@@ -115,7 +115,12 @@ process ARCASHLA_EXTRACT {
         exit 4
     fi
 
+    # STAR's unmapped FASTQs already contain both mates of partially mapped
+    # pairs. Convert only both-mapped pairs here to avoid adding them twice.
+    # 2316 = secondary + supplementary + read unmapped + mate unmapped.
+    # Keep the BAM above intact: it also feeds HLA-region featureCounts.
     samtools fastq \
+        -F 2316 \
         -@ ${task.cpus} \
         -0 /dev/null \
         -1 "${meta.id}.bam_1.fq.gz" \

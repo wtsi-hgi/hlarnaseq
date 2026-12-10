@@ -7,7 +7,7 @@ nextflow_process {
     tag "modules_local"
     tag "arcashla_extract"
 
-    // Real (unstubbed) runs against the fixture RNA BAM, whose header has a
+    // The original cases run against the fixture RNA BAM, whose header has a
     // single `@SQ SN:chr6` and which carries 2 primary alignments inside
     // chr6:28500000-33400000 and none in chr6:1-1000.
 
@@ -44,6 +44,108 @@ nextflow_process {
             assert path(process.out.reads[0][1]).exists()
             assert path(process.out.reads[0][2]).exists()
             assert file(process.out.versions[0]).exists()
+        }
+    }
+
+    test("includes partially mapped pairs once while preserving both-mapped pairs and BAM evidence") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                hla_region = 'chr6:28500000-33400000'
+            }
+            process {
+                """
+                def fixtures = "\${projectDir}/tests/fixtures/arcashla/extract"
+                input[0] = Channel.of(tuple(
+                    [ id: 'OVERLAP' ],
+                    file("\${fixtures}/mixed.bam", checkIfExists: true),
+                    file("\${fixtures}/mixed.bam.bai", checkIfExists: true),
+                    [ file("\${fixtures}/unmapped_1.fastq.gz", checkIfExists: true),
+                      file("\${fixtures}/unmapped_2.fastq.gz", checkIfExists: true) ]
+                ))
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def expected = new groovy.json.JsonSlurper().parse(file("${projectDir}/tests/fixtures/arcashla/extract/expected.json"))
+            def names = ['partial_r1', 'partial_r2', 'unmapped', 'discordant', 'duplicate', 'fully', 'outside']
+            def mates = process.out.reads[0][1..2].collect { fastq ->
+                new java.util.zip.GZIPInputStream(new FileInputStream(fastq.toString())).withCloseable { stream ->
+                    stream.getText('US-ASCII').readLines().collate(4).collect { record ->
+                        assert record.size() == 4
+                        assert record[2] == '+'
+                        [record[0].tokenize()[0].substring(1).replaceFirst('/[12]$', ''), record[1], record[3]]
+                    }
+                }
+            }
+            mates.eachWithIndex { records, mate ->
+                // Exact order and multiplicity detect duplicate pairs even
+                // when every record has a correctly synchronized mate.
+                assert records.collect { it[0] } == names
+                records.each { record -> assert record[1..2] == expected[record[0]][mate] }
+            }
+
+            // Each BAM alignment contains a NUL-terminated QNAME. Inspect
+            // these known fixture names using Java's BGZF-compatible gzip
+            // reader, without invoking a host-installed samtools in tests.
+            def bamText = new java.util.zip.GZIPInputStream(new FileInputStream(process.out.bam[0][1].toString())).withCloseable {
+                it.getText('ISO-8859-1')
+            }
+            ['partial_r1', 'partial_r2', 'discordant', 'duplicate', 'fully', 'outside'].each { name ->
+                assert bamText.count(name + (char) 0) == 2
+            }
+            ['secondary', 'supplementary', 'off_region', 'unmapped'].each { name ->
+                assert bamText.count(name + (char) 0) == 0
+            }
+        }
+    }
+
+    test("retains supplied pairs when all regional BAM pairs are partially mapped") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                hla_region = 'chr6:30000300-30000420'
+            }
+            process {
+                """
+                def fixtures = "\${projectDir}/tests/fixtures/arcashla/extract"
+                input[0] = Channel.of(tuple(
+                    [ id: 'PARTIAL_ONLY' ],
+                    file("\${fixtures}/mixed.bam", checkIfExists: true),
+                    file("\${fixtures}/mixed.bam.bai", checkIfExists: true),
+                    [ file("\${fixtures}/unmapped_1.fastq.gz", checkIfExists: true),
+                      file("\${fixtures}/unmapped_2.fastq.gz", checkIfExists: true) ]
+                ))
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def expected = new groovy.json.JsonSlurper().parse(file("${projectDir}/tests/fixtures/arcashla/extract/expected.json"))
+            process.out.reads[0][1..2].eachWithIndex { fastq, mate ->
+                def records = new java.util.zip.GZIPInputStream(new FileInputStream(fastq.toString())).withCloseable { stream ->
+                    stream.getText('US-ASCII').readLines().collate(4).collect { record ->
+                        assert record.size() == 4
+                        assert record[2] == '+'
+                        [record[0].tokenize()[0].substring(1).replaceFirst('/[12]$', ''), record[1], record[3]]
+                    }
+                }
+                assert records.collect { it[0] } == ['partial_r1', 'partial_r2', 'unmapped']
+                records.each { record -> assert record[1..2] == expected[record[0]][mate] }
+            }
+            def bamText = new java.util.zip.GZIPInputStream(new FileInputStream(process.out.bam[0][1].toString())).withCloseable {
+                it.getText('ISO-8859-1')
+            }
+            ['partial_r1', 'partial_r2'].each { name -> assert bamText.count(name + (char) 0) == 2 }
         }
     }
 

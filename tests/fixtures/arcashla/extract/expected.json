@@ -1,0 +1,30 @@
+{
+    "partial_r1": [
+        ["ACACACACACAC", "HHHHHHHHHHHH"],
+        ["TGTGTGTGTGTG", "JJJJJJJJJJJJ"]
+    ],
+    "partial_r2": [
+        ["GAGAGAGAGAGA", "EEEEEEEEEEEE"],
+        ["CTCTCTCTCTCT", "FFFFFFFFFFFF"]
+    ],
+    "unmapped": [
+        ["CCCCCCCCCCCC", "DDDDDDDDDDDD"],
+        ["GGGGGGGGGGGG", "CCCCCCCCCCCC"]
+    ],
+    "discordant": [
+        ["ACGTACGTACGT", "IIIIIIIIIIII"],
+        ["TGCATGCATGCA", "IIIIIIIIIIII"]
+    ],
+    "duplicate": [
+        ["ACGTACGTACGT", "IIIIIIIIIIII"],
+        ["CCCCGGGGTTTT", "LKJIHGFEDCBA"]
+    ],
+    "fully": [
+        ["ACGTACGTACGT", "IIIIIIIIIIII"],
+        ["CCCCGGGGTTTT", "LKJIHGFEDCBA"]
+    ],
+    "outside": [
+        ["ACGTACGTACGT", "IIIIIIIIIIII"],
+        ["TGCATGCATGCA", "IIIIIIIIIIII"]
+    ]
+}

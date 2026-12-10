@@ -32,13 +32,15 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 <summary>Output files</summary>
 
 - `arcashla/extracted/`
-  - `<rna_id>.mhc_1.fq.gz`: supplied read-1 FASTQ combined with complete BAM read pairs overlapping `--hla_region`.
-  - `<rna_id>.mhc_2.fq.gz`: supplied read-2 FASTQ combined with complete BAM read pairs overlapping `--hla_region`.
+  - `<rna_id>.mhc_1.fq.gz`: supplied STAR unmapped read-1 FASTQ combined with BAM-derived pairs having both mates mapped and at least one mate overlapping `--hla_region`.
+  - `<rna_id>.mhc_2.fq.gz`: matching read-2 FASTQ from the same source pairs.
   - `<rna_id>.mhc.namesort.bam`: the HLA-region-restricted, primary-alignment-only (secondary/supplementary excluded), name-sorted BAM slice of that sample's original BAM that `<rna_id>.mhc_1/2.fq.gz` are themselves derived from (before FASTQ conversion and merging with the supplied `unpaired_r1`/`unpaired_r2` reads). Published as a side effect of this file already being produced internally; it is also consumed directly by [HLA-region per-read featureCounts reconciliation input](#hla-region-per-read-featurecounts-reconciliation-input), below.
 - `arcashla/validation/`
   - `<rna_id>.validatefastq.log`: pairing-validation report for the extracted FASTQ files.
 
 </details>
+
+The supplied FASTQs must include both mates of wholly and partially unmapped pairs, as produced by STAR `--outReadsUnmapped Fastx`, with each pair occurring once. BAM-to-FASTQ conversion excludes reads that are unmapped or have an unmapped mate, so partially mapped pairs appear once in the combined FASTQs, from the supplied files. This filter does not remove their alignments from `<rna_id>.mhc.namesort.bam`, which also feeds HLA-region featureCounts.
 
 The extracted files are concatenated gzip streams and are accepted by standard gzip-aware FASTQ readers. They are forwarded only after `validatefastq` confirms the mates have consistent names, order, and record structure. A validator command failure or reported `ERROR` stops the pipeline.
 
