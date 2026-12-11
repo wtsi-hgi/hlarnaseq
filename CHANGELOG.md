@@ -86,6 +86,8 @@ Initial release of wtsi-hgi/hlarnaseq, created with the [nf-core](https://nf-co.
 
 ### `Fixed`
 
+- Fixed `ARCASHLA_COMBINE` always rerunning on resume because a random manifest filename changed its task script. Genotype/sample pairs are now sorted before becoming task inputs, and the task creates a fixed `arcashla_manifest.tsv` in its own work directory. The manifest is also published under `arcashla/`; combined CSV sample blocks follow lexicographic sample-ID order. The corrected task runs once after this update, then can be reused on subsequent unchanged resumes.
+
 - Fixed partially mapped RNA read pairs being included twice in MHC FASTQs when present in both the BAM and STAR unmapped FASTQs, which could trigger HLApm's assertion on more than two uniquely mapped alignments per read name. BAM-to-FASTQ conversion now excludes reads that are unmapped or have an unmapped mate; the supplied FASTQs must contain complete STAR unmapped pairs, including partially mapped pairs. The extracted BAM used by HLA-region featureCounts retains those alignments.
 - Fixed `bin/combine_arcashla_genotypes.R` returning an under-shaped, sample-ID-less row for samples whose arcasHLA genotype JSON is the valid-but-empty `{}` (not enough reads to genotype), so the combined CSV now correctly NA-pads alleles while preserving `rna_sample_id` for that sample.
 - Fixed `bin/hlapm_build_personalized_ref.R` failing with `object 'DIR_personalizedHLA' not found`: HLApm's own `scripts/load_ref.R` requires this global variable to be set by its caller (per HLApm's own docs) before being sourced, but the script never set it.

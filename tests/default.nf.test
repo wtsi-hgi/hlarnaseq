@@ -35,6 +35,7 @@ nextflow_pipeline {
                 { assert new File("$outputDir/arcashla/genotype/RNA_SAMPLE_1.genotype.json").exists() },
                 { assert new File("$outputDir/arcashla/genotype/RNA_SAMPLE_1.genotype.log").exists() },
                 { assert new File("$outputDir/arcashla/arcasHLA_combined.csv").exists() },
+                { assert new File("$outputDir/arcashla/arcashla_manifest.tsv").text == 'RNA_SAMPLE_1\tRNA_SAMPLE_1.genotype.json\n' },
                 // Mandatory chain (ARCASHLA -> HLA_CONSENSUS -> HLAPM -> HLAPM_STAR_INDEX -> HLAPM_STAR_ALIGN)
                 // runs unconditionally - --rna_samples and --sample_key are required parameters, and
                 // --wgs_samples does not gate any of it. Exercised here in stub form via -profile test's

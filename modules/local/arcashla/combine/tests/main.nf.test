@@ -55,6 +55,10 @@ nextflow_process {
             // complete, NA-padded set of gene rows, not fail or be dropped.
             assert rows.count { it[0] == 'HLA-A' && it[1] == 'NA' && it[2] == 'NA' && it[3] == 'sample3' } == 1
 
+            def manifest = file(process.out.manifest[0])
+            assert manifest.name == 'arcashla_manifest.tsv'
+            assert manifest.text == 'sample1\tsample1_genotype.json\nsample2\tsample2_genotype.json\nsample3\tarcashla_empty_genotype.json\n'
+            assert file("$outputDir/arcashla/arcashla_manifest.tsv").text == manifest.text
             assert file(process.out.versions[0]).exists()
         }
     }
@@ -91,7 +95,45 @@ nextflow_process {
             assert rows.count { it[0] == 'HLA-B' && it[1] == '56:01:01' && it[2] == '08:01:01' && it[3] == 'sample1' } == 1
             assert rows.count { it[0] == 'HLA-C' && it[1] == '07:01:01' && it[2] == '01:02:01' && it[3] == 'sample1' } == 1
 
+            assert file(process.out.manifest[0]).text == 'sample1\tsample1_genotype.json\n'
+            assert file("$outputDir/arcashla/arcashla_manifest.tsv").text == 'sample1\tsample1_genotype.json\n'
             assert file(process.out.versions[0]).exists()
+        }
+    }
+
+    test("stub publishes the same multi-sample manifest and clean CSV rows") {
+
+        options '-stub-run'
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = Channel.of(tuple(
+                    ['sample1', 'sample2', 'sample3'],
+                    [
+                        file("${projectDir}/tests/fixtures/arcashla/combine/sample1_genotype.json", checkIfExists: true),
+                        file("${projectDir}/tests/fixtures/arcashla/combine/sample2_genotype.json", checkIfExists: true),
+                        file("${projectDir}/tests/fixtures/arcashla_empty_genotype.json", checkIfExists: true)
+                    ]
+                ))
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def expected = 'sample1\tsample1_genotype.json\nsample2\tsample2_genotype.json\nsample3\tarcashla_empty_genotype.json\n'
+            assert file(process.out.manifest[0]).text == expected
+            assert file("$outputDir/arcashla/arcashla_manifest.tsv").text == expected
+            assert file(process.out.csv[0]).text.readLines() == [
+                'HLA_gene,allele1_rna,allele2_rna,rna_sample_id',
+                'HLA-A,01:01,02:01,sample1',
+                'HLA-A,01:01,02:01,sample2',
+                'HLA-A,01:01,02:01,sample3'
+            ]
         }
     }
 }

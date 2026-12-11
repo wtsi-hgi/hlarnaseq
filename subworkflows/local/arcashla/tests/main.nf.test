@@ -1,0 +1,50 @@
+nextflow_workflow {
+
+    name "Test Subworkflow ARCASHLA"
+    script "../main.nf"
+    workflow "ARCASHLA"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "arcashla"
+
+    test("collects sample and JSON pairs in sample-ID order") {
+
+        options '-stub-run'
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def fixtures = "${projectDir}/tests/fixtures/rnaseq"
+                input[0] = Channel.of('sample3', 'sample1', 'sample2').map { id ->
+                    tuple(
+                        [id: id],
+                        file("\${fixtures}/RNA_SAMPLE_1.Aligned.sortedByCoord.out.bam", checkIfExists: true),
+                        file("\${fixtures}/RNA_SAMPLE_1.Aligned.sortedByCoord.out.bam.bai", checkIfExists: true),
+                        [
+                            file("\${fixtures}/RNA_SAMPLE_1.unmapped_1.fastq.gz", checkIfExists: true),
+                            file("\${fixtures}/RNA_SAMPLE_1.unmapped_2.fastq.gz", checkIfExists: true)
+                        ]
+                    )
+                }
+                input[1] = Channel.value(file("${projectDir}/tests/fixtures/arcashla_reference_stub", checkIfExists: true))
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.genotypes.size() == 3
+            def expected = 'sample1\tsample1.genotype.json\nsample2\tsample2.genotype.json\nsample3\tsample3.genotype.json\n'
+            assert file(workflow.out.combined_manifest[0]).text == expected
+            assert file("$outputDir/arcashla/arcashla_manifest.tsv").text == expected
+            assert file(workflow.out.combined_genotype[0]).text.readLines().drop(1) == [
+                'HLA-A,01:01,02:01,sample1',
+                'HLA-A,01:01,02:01,sample2',
+                'HLA-A,01:01,02:01,sample3'
+            ]
+        }
+    }
+}

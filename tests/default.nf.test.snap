@@ -87,6 +87,7 @@
             [
                 "arcashla",
                 "arcashla/arcasHLA_combined.csv",
+                "arcashla/arcashla_manifest.tsv",
                 "arcashla/extracted",
                 "arcashla/extracted/RNA_SAMPLE_1.mhc.namesort.bam",
                 "arcashla/extracted/RNA_SAMPLE_1.mhc_1.fq.gz",
@@ -179,6 +180,7 @@
                 "pipeline_info/wtsihgi_hlarnaseq_software_versions.yml"
             ],
             [
+                "arcashla_manifest.tsv:md5,b5549313acdc4c2bec0c031cdd6c763c",
                 "RNA_SAMPLE_1.mhc.namesort.bam:md5,82516f3cf3010c60cb7faeb5adb9ec22",
                 "RNA_SAMPLE_1.final_counts.change_log.tsv:md5,2965f886c9a286796e6cfcdf9b871320",
                 "RNA_SAMPLE_1.final_counts.tsv:md5,db074a5c69ea7fa02af30b958e026aac",

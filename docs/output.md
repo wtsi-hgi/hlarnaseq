@@ -54,6 +54,7 @@ The extracted files are concatenated gzip streams and are accepted by standard g
   - `<rna_id>.genotype.log`: arcasHLA genotype run log for the sample.
 - `arcashla/`
   - `arcasHLA_combined.csv`: Combined arcasHLA genotype calls across all RNA samples, in long format with one row per HLA gene per sample and columns `HLA_gene,allele1_rna,allele2_rna,rna_sample_id`, covering a fixed list of 21 `HLA-*` genes (genes not reported for a sample are padded with `NA` alleles).
+  - `arcashla_manifest.tsv`: Headerless, tab-separated mapping of RNA sample ID to staged genotype JSON filename used by the combine task. Rows are sorted lexicographically by sample ID; the combined CSV follows the same sample order. Filenames refer to inputs staged in the task work directory.
 
 </details>
 

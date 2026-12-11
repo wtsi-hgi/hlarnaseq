@@ -1,3 +1,17 @@
+def arcashlaShellQuote(value) {
+    "'" + value.toString().replace("'", "'\"'\"'") + "'"
+}
+
+def arcashlaManifestCommands(sample_ids, genotype_jsons) {
+    def ids = sample_ids instanceof List ? sample_ids : [sample_ids]
+    def jsons = genotype_jsons instanceof List ? genotype_jsons : [genotype_jsons]
+    // Keep interpolation on one line: embedded newlines defeat Nextflow's
+    // script indentation stripping. Write only when the task actually runs.
+    ids.indices.collect { i ->
+        "printf '%s\\t%s\\n' ${arcashlaShellQuote(ids[i])} ${arcashlaShellQuote(jsons[i].name)} >> arcashla_manifest.tsv"
+    }.join('; ')
+}
+
 process ARCASHLA_COMBINE {
     tag "arcasHLA_combined"
     label 'process_single'
@@ -18,20 +32,11 @@ process ARCASHLA_COMBINE {
 
     output:
     path "arcasHLA_combined.csv", emit: csv
+    path "arcashla_manifest.tsv", emit: manifest
     path "versions.yml", emit: versions
 
     script:
-    // `task.workDir` is not yet assigned while this `script:` preamble runs
-    // (Nextflow only creates/assigns the per-task work directory once the
-    // rendered script is known, since the script text feeds the task hash).
-    // The pipeline-level `workDir` is available at this point instead, so
-    // the manifest is written there under a per-task-unique name and
-    // referenced by its absolute path below - a single-line interpolation,
-    // not multi-line manifest content, so the bash template is not exposed
-    // to the indentation-desync bug this replaces.
-    def manifest_lines = (0..<sample_ids.size()).collect { i -> "${sample_ids[i]}\t${genotype_jsons[i].name}" }
-    def manifest_file  = workDir.resolve("arcashla_manifest_${UUID.randomUUID()}.tsv")
-    manifest_file.text = (manifest_lines + ['']).join('\n')
+    def manifest = arcashlaManifestCommands(sample_ids, genotype_jsons)
     """
     # See HLA_CONSENSUS for why this guard exists: with no
     # conda/docker/singularity/apptainer profile the task falls back to the
@@ -41,7 +46,10 @@ process ARCASHLA_COMBINE {
         exit 127
     }
 
-    combine_arcashla_genotypes.R ${manifest_file} arcasHLA_combined.csv
+    : > arcashla_manifest.tsv
+    ${manifest}
+
+    combine_arcashla_genotypes.R arcashla_manifest.tsv arcasHLA_combined.csv
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -56,12 +64,16 @@ process ARCASHLA_COMBINE {
 
     stub:
     def stub_sample_ids = sample_ids instanceof List ? sample_ids : [sample_ids]
-    def stub_rows = stub_sample_ids.collect { sample_id -> "HLA-A,01:01,02:01,${sample_id}" }.join('\n')
+    def manifest = arcashlaManifestCommands(sample_ids, genotype_jsons)
+    def stub_rows = stub_sample_ids.collect { sample_id ->
+        "printf '%s\\n' ${arcashlaShellQuote("HLA-A,01:01,02:01,${sample_id}")} >> arcasHLA_combined.csv"
+    }.join('; ')
     """
-    cat <<-END_CSV > arcasHLA_combined.csv
-    HLA_gene,allele1_rna,allele2_rna,rna_sample_id
+    : > arcashla_manifest.tsv
+    ${manifest}
+
+    printf '%s\\n' 'HLA_gene,allele1_rna,allele2_rna,rna_sample_id' > arcasHLA_combined.csv
     ${stub_rows}
-    END_CSV
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
