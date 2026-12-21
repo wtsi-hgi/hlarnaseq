@@ -4,8 +4,7 @@ This file is the single source of truth for how agents must work in this reposit
 
 ## Project Overview
 
-You are helping develop
-**wtsi-hgi/hlarnaseq** -- a bioinformatics pipeline that
+You are helping develop **wtsi-hgi/hlarnaseq** -- a bioinformatics pipeline that
 precisely quantifies human HLA gene expression from RNA-seq data
 by using personalized reference genomes.
 
@@ -15,27 +14,22 @@ by using personalized reference genomes.
 - Python and R for data analysis
 - Every runtime tool dependency is declared by the process that uses it, following
   the nf-core module convention: an `environment.yml` feeding a `conda` directive,
-  paired with a matching pinned `container` directive. Nextflow resolves them under
-  `-profile conda`, `docker`, `singularity` or `apptainer`.
+  paired with a matching pinned `container` directive. 
 - Follow NF-Core template and guidelines
 - Use existing NF-Core modules when possible
 
 Do not introduce alternative frameworks and technologies.
 Docker and Singularity/Apptainer container creation and execution are permitted;
-always derive both the `conda` and `container` directives from one
-`environment.yml`.
+always derive both the `conda` and `container` directives from one `environment.yml`.
 
-**No pipeline step may depend on tools from the environment Nextflow was launched
-in.** That reproducibility bar is already met — every process under
-`modules/local/` and `modules/nf-core/` declares both directives — so treat it as
-an invariant to preserve, not a goal to work toward:
+**No pipeline step may depend on tools from the environment Nextflow was launched in.** 
 
 - do not add a process without both a `conda` and a `container` directive;
 - never resolve a tool from `$PATH`, `conda run -n <env>`, an interpreter assumed
   to exist on the host, or any operator-prepared environment;
 - the only environment an operator prepares is the one used to _launch_ the
-  pipeline (`nextflow`, `nf-core`, `nf-test`) and to run `testdata-make/`;
-  nothing inside the pipeline may rely on it.
+  pipeline (`nextflow`, `nf-core`, `nf-test`) and to run `testdata-make/`.
+  Nothing inside the pipeline may rely on it.
 
 Large out-of-band **reference data** inputs (`--hlala_graph_dir`,
 `--arcashla_reference_dir`, `--hibag_model`, `--hlapm_repo`) are a separate,
@@ -55,8 +49,7 @@ Work one small, reviewable iteration at a time.
 
 Do not commit changes to Git.
 
-If `artifacts/` does not exist, AI agents must create it before writing
-required reports or validation outputs.
+If `artifacts/` does not exist, create it before writing reports or validation outputs.
 
 ## AI Configuration Maintenance
 
@@ -79,11 +72,9 @@ For AI-configuration maintenance:
 - Prefer nf-core/modules and nf-core/subworkflows over local custom code when a suitable maintained component exists.
 - Keep workflow logic in Nextflow DSL2.
 - Keep custom analysis scripts in Python or R under `bin/`, regardless of
-  whether a module runs via Conda or a container — `bin/` scripts are staged
-  onto `PATH` in both cases.
+  whether a module runs via Conda or a container.
 - Everything a process needs — including the interpreters its `bin/` script runs
-  under — comes from that process's own `conda`/`container` declaration. Never
-  from the launching environment.
+  under — comes from that process's own `conda`/`container` declaration. 
 - Docker, Singularity, and Apptainer container creation, building, pulling,
   and running are permitted. Use the standard nf-core module pattern:
   declare dependencies once in an `environment.yml`, feed it to the
@@ -126,16 +117,11 @@ available. These are the only tools an agent ever expects from an environment
 rather than from a module's own declaration:
 
 - run `command -v nextflow`, `command -v nf-test`, and `command -v nf-core`;
-- if any is unavailable, put the launcher environment on `PATH` for the
-  command, for example:
-  `export PATH="$HOME/miniforge3/envs/nf-core/bin:$PATH"; .agents/skills/validate-hlarnaseq/scripts/validate.sh`;
-- if they are still unavailable, stop and ask the user to fix the launcher
-  environment.
+- if any is unavailable, stop and ask the user to fix the launcher environment.
 
-Never "fix" a missing _pipeline_ tool this way. A `command not found` from
-inside a task means that module's `environment.yml`/`container` is wrong or a
-container profile was not used — never a reason to install something on the
-host or to fall back to the launcher environment.
+Never install anything on the host or fall back to the launcher environment.
+A `command not found` from inside a task means 
+that module's `environment.yml`/`container` is wrong or a container profile was not used. 
 
 Container validation is enabled:
 
@@ -194,11 +180,20 @@ runs do not overwrite earlier evidence.
 
 ### Bypassing the plan/approve cycle
 
-- The plan → approve → implement → validate cycle may be skipped only when the human explicitly instructs a direct change in the same request, using clear language such as "make this change directly", "skip the plan", "just implement it, no plan needed", or "don't stop for approval". A generic sense of urgency or a short task description is not sufficient — the instruction to bypass must be explicit and about process, not just about scope.
+- The plan → approve → implement → validate cycle may be skipped 
+  only when the human explicitly instructs a direct change in the same request, 
+   using clear language such as "make this change directly", "skip the planning stage", or "don't stop for approval". 
+   A generic sense of urgency or a short task description is not sufficient. 
+   The instruction to bypass must be explicit and about process, not just about scope.
 - When bypassing is explicitly requested:
   - still keep the change small and reviewable, and still avoid unrelated refactors or new frameworks;
-  - still run validation appropriate to the change and report results (validation itself is not optional, only the pre-implementation plan/approval stop is skipped);
+  - still run validation appropriate to the change and report results (validation itself is not optional, 
+    only the pre-implementation plan/approval stop is skipped);
   - still do not commit to Git unless separately asked;
-  - state in the response that the plan/approval step was skipped because the human asked for a direct change, so the bypass is visible and auditable.
-- If a bypass instruction is ambiguous (e.g., unclear whether it covers approval, validation, or both), ask a single clarifying question rather than assuming the broadest possible skip.
-- AI-configuration-only changes (`AGENTS.md`, `.agents/**`, `.claude/**`, `artifacts/ai-*.md`) already skip the pipeline plan/approve/implement/validate cycle by default per "AI Configuration Maintenance" above; that is a separate, standing exception and does not require the human to say anything extra.
+  - state in the response that the plan/approval step was skipped because the human asked for a direct change, 
+    so the bypass is visible and auditable.
+- If a bypass instruction is ambiguous (e.g., unclear whether it covers approval, validation, or both), 
+  ask a single clarifying question rather than assuming the broadest possible skip.
+- AI-configuration-only changes (`AGENTS.md`, `.agents/**`, `.claude/**`, `artifacts/ai-*.md`) 
+  already skip the pipeline plan/approve/implement/validate cycle by default per "AI Configuration Maintenance" above; 
+  that is a separate, standing exception and does not require the human to say anything extra.
